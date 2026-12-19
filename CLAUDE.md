@@ -1,0 +1,56 @@
+# CLAUDE.md — gpu-alerta
+
+Alerta de preço de placa de vídeo via Telegram, rodando no GitHub Actions.
+Projeto criado no Windows; a publicação vai ser feita no Linux, onde há `gh`.
+
+## Contexto
+
+- O dono quer trocar a RX 6600 por uma **RTX 5060 Ti 16GB**, para Unity e modelagem 3D no Linux.
+- Preço-alvo: **R$ 3.900**. Em dez/2026 o menor preço em loja confiável era cerca de R$ 5.560,
+  e o mínimo de 2026 foi cerca de R$ 3.600 (meados do ano).
+- O Telegram já funciona no repo `VergilSkye/b3`: GitHub Actions com os secrets
+  `TELEGRAM_TOKEN` e `TELEGRAM_CHAT_ID`, `parse_mode` HTML. Este projeto usa o mesmo padrão.
+
+## Arquivos
+
+- `alerta.py`: Python só com a biblioteca padrão. Baixa a página do produto no Hardware Barato,
+  extrai as ofertas do payload do Next.js (regex em `OFERTA_RE`, preço em centavos), filtra as lojas
+  de `LOJAS` e envia no Telegram as que estão em `PRECO_ALVO` ou abaixo.
+  Grava `estado.json` (url → preço avisado) para só avisar de novo se o preço baixar.
+- `.github/workflows/alerta.yml`: roda a cada 3h, das 8h às 23h BRT, mais `workflow_dispatch`.
+  Faz commit do `estado.json`, então precisa de `permissions: contents: write`.
+- `README.md`: instruções para o usuário.
+
+## Decisões
+
+- **Fonte:** Hardware Barato. Pichau e Terabyte respondem 403 para acesso direto, e a Kabum não traz
+  uma listagem fácil de filtrar.
+- **Lojas aceitas:** kabum, pichau, terabyte, amazon e magazine-luiza. Mercado Livre e Shopee ficam
+  de fora por serem marketplaces.
+- **Vendedor parceiro:** recebe a marcação "(vendedor parceiro)". Na Kabum, é detectado pela imagem
+  com `mirakl`; no Magalu, pelo `seller_id` diferente de `magazineluiza`.
+- **Sem dependências:** os runners `ubuntu-latest` já trazem `python3`.
+
+## Próximos passos (no Linux)
+
+1. `git init`, commit e `gh repo create gpu-alerta --private --source . --push`.
+   Confirme com o dono se o repositório será público ou privado.
+2. Cadastre os secrets: `gh secret set TELEGRAM_TOKEN` e `gh secret set TELEGRAM_CHAT_ID`.
+   O dono informa os valores, que são os mesmos do b3. Nunca grave os valores em arquivo nem em commit.
+3. Teste o envio: rode `gh workflow run alerta-gpu` com `PRECO_ALVO` temporariamente em `6300`
+   no workflow, confirme que a mensagem chegou e depois volte para `3900`.
+   Apague o `estado.json` gerado no teste, para não bloquear avisos futuros.
+4. Acompanhe com `gh run watch`. **Risco conhecido:** o Hardware Barato usa Cloudflare e pode
+   bloquear IPs do GitHub. Se o run der 403 ou `Nenhuma oferta encontrada`, a alternativa é rodar
+   localmente com cron/systemd timer no Linux ou com o Agendador de Tarefas no Windows.
+   Nesse caso, defina `ESTADO` para um caminho persistente.
+
+## Teste local
+
+```
+DRY_RUN=1 python3 alerta.py                    # só imprime
+DRY_RUN=1 PRECO_ALVO=6300 python3 alerta.py    # força uma mensagem de exemplo
+```
+
+Saída esperada hoje: cerca de 113 ofertas, cerca de 44 em lojas confiáveis e nada abaixo de R$ 3.900.
+O código de saída é 2 se nenhuma oferta for extraída, o que indica que o layout da página mudou.
