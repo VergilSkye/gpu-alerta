@@ -54,3 +54,13 @@ DRY_RUN=1 PRECO_ALVO=6300 python3 alerta.py    # força uma mensagem de exemplo
 
 Saída esperada hoje: cerca de 113 ofertas, cerca de 44 em lojas confiáveis e nada abaixo de R$ 3.900.
 O código de saída é 2 se nenhuma oferta for extraída, o que indica que o layout da página mudou.
+
+## Situação atual (19/12/2026)
+
+- Repo público: https://github.com/VergilSkye/gpu-alerta. Os secrets foram cadastrados, mas o run no Actions
+  deu **403** (Cloudflare). O `schedule` do workflow foi desligado e ficou só o `workflow_dispatch`.
+- **Roda localmente** com o timer de usuário do systemd `gpu-alerta.timer` (8, 11, 14, 17, 20 e 23h),
+  com `Persistent=true` e linger ativo. Unit: `~/.config/systemd/user/gpu-alerta.{service,timer}`.
+- Credenciais em `~/.config/telegram/bot.env` (chmod 600, fora do repo). Estado em
+  `~/.local/state/gpu-alerta/estado.json`. Bot: @B3VergilBot.
+- Logs: `journalctl --user -u gpu-alerta.service`.

@@ -22,3 +22,15 @@ Roda a cada 3 horas, das 8h às 23h. Cada oferta é avisada uma vez, e de novo s
 | `LOJAS` | `kabum,pichau,terabyte,amazon,magazine-luiza` |
 
 Teste local sem enviar nada: `DRY_RUN=1 python alerta.py`
+
+## Rodando localmente (Linux, systemd)
+
+O GitHub Actions leva 403 do Cloudflare, então o alerta roda neste PC:
+
+```
+systemctl --user list-timers gpu-alerta.timer   # próximo horário
+systemctl --user start gpu-alerta.service       # rodar agora
+journalctl --user -u gpu-alerta.service         # logs
+```
+
+As credenciais ficam em `~/.config/telegram/bot.env` e o estado em `~/.local/state/gpu-alerta/estado.json`.
