@@ -1,8 +1,8 @@
 # gpu-alerta
 
-Avisa no Telegram quando a RTX 5060 Ti 16GB fica abaixo de R$ 3.900 em lojas confiáveis
-(Kabum, Pichau, Terabyte, Amazon e Magalu). Os dados vêm do comparador Hardware Barato.
-Mercado Livre e Shopee ficam de fora, e vendedores parceiros da Kabum e do Magalu aparecem marcados.
+Avisa no Telegram quando a RTX 5060 Ti 16GB fica abaixo de R$ 3.900 em qualquer loja
+que não esteja bloqueada. Os dados vêm do comparador Hardware Barato e da API pública do RadarGPU.
+Mercado Livre, Shopee e vendedores parceiros da Kabum e do Magalu aparecem marcados.
 
 ## Configuração (GitHub Actions)
 
@@ -19,7 +19,8 @@ Roda a cada 3 horas, das 8h às 23h. Cada oferta é avisada uma vez, e de novo s
 |---|---|
 | `PRECO_ALVO` | `3900` |
 | `PRODUTO_URL` | página da RTX 5060 Ti 16GB no Hardware Barato |
-| `LOJAS` | `kabum,pichau,terabyte,amazon,magazine-luiza` |
+| `RADAR_CHIP` | `rtx-5060-ti` (modelo no RadarGPU; vazio desliga essa fonte) |
+| `LOJAS_BLOQUEADAS` | vazio (ex.: `shopee,mercado-livre`) |
 
 Teste local sem enviar nada: `DRY_RUN=1 python alerta.py`
 

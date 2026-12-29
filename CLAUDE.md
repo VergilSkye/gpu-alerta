@@ -14,8 +14,8 @@ Projeto criado no Windows; a publicação vai ser feita no Linux, onde há `gh`.
 ## Arquivos
 
 - `alerta.py`: Python só com a biblioteca padrão. Baixa a página do produto no Hardware Barato,
-  extrai as ofertas do payload do Next.js (regex em `OFERTA_RE`, preço em centavos), filtra as lojas
-  de `LOJAS` e envia no Telegram as que estão em `PRECO_ALVO` ou abaixo.
+  extrai as ofertas do payload do Next.js (regex em `OFERTA_RE`, preço em centavos), junta as da API do
+  RadarGPU, descarta as lojas de `LOJAS_BLOQUEADAS` e envia no Telegram as que estão em `PRECO_ALVO` ou abaixo.
   Grava `estado.json` (url → preço avisado) para só avisar de novo se o preço baixar.
 - `.github/workflows/alerta.yml`: roda a cada 3h, das 8h às 23h BRT, mais `workflow_dispatch`.
   Faz commit do `estado.json`, então precisa de `permissions: contents: write`.
@@ -25,8 +25,13 @@ Projeto criado no Windows; a publicação vai ser feita no Linux, onde há `gh`.
 
 - **Fonte:** Hardware Barato. Pichau e Terabyte respondem 403 para acesso direto, e a Kabum não traz
   uma listagem fácil de filtrar.
-- **Lojas aceitas:** kabum, pichau, terabyte, amazon e magazine-luiza. Mercado Livre e Shopee ficam
-  de fora por serem marketplaces.
+- **Segunda fonte:** RadarGPU, pela API pública `api.radardehardware.com.br/v1/search` (JSON, sem chave).
+  Traz o preço com cupom, que é o usado na comparação com o alvo. Só entram ofertas com `price_flag` `ok`.
+  Cobre kabum, webcontinental e bemol. Os links `/go/<id>` são de afiliado.
+  A API recusa (403) o user-agent padrão do urllib; o script usa `UA_API`.
+- **Falha de fonte:** uma fonte com erro não impede a outra de avisar, mas o código de saída é 2.
+- **Lojas:** todas entram, menos as de `LOJAS_BLOQUEADAS` (vazia por decisão do dono em 29/12/2026).
+  Mercado Livre e Shopee entram com a marcação "(marketplace, confira o vendedor)".
 - **Vendedor parceiro:** recebe a marcação "(vendedor parceiro)". Na Kabum, é detectado pela imagem
   com `mirakl`; no Magalu, pelo `seller_id` diferente de `magazineluiza`.
 - **Sem dependências:** os runners `ubuntu-latest` já trazem `python3`.
@@ -52,8 +57,8 @@ DRY_RUN=1 python3 alerta.py                    # só imprime
 DRY_RUN=1 PRECO_ALVO=6300 python3 alerta.py    # força uma mensagem de exemplo
 ```
 
-Saída esperada hoje: cerca de 113 ofertas, cerca de 44 em lojas confiáveis e nada abaixo de R$ 3.900.
-O código de saída é 2 se nenhuma oferta for extraída, o que indica que o layout da página mudou.
+Saída esperada hoje: cerca de 137 ofertas (111 do Hardware Barato e 26 do RadarGPU) e nada abaixo de R$ 3.900.
+O código de saída é 2 se alguma das fontes falhar ou não trouxer ofertas (possível mudança de formato).
 
 ## Situação atual (19/12/2026)
 
